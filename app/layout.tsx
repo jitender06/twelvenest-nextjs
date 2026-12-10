@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://twelvenest.coderschain.com"),
@@ -20,7 +24,7 @@ const links = [
 ];
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><div className="shell">
+  return <html lang="en" className={cn("font-sans", geist.variable)}><body><div className="shell">
     <header className="header"><div className="header-inner">
       <Link href="/" className="brand"><Image src="/twelvenest-mark.png" alt="" width={40} height={40} /><span>TwelveNest</span></Link>
       <nav className="nav" aria-label="Main navigation">{links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}</nav>
