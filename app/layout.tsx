@@ -19,6 +19,7 @@ export const metadata: Metadata = {
 const links = [
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
+  { href: "/child-safety", label: "Child Safety" },
   { href: "/delete-account", label: "Delete account" },
   { href: "/support", label: "Support" },
 ];
