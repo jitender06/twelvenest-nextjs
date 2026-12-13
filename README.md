@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TwelveNest Web Platform
 
-## Getting Started
+The public TwelveNest website hosts the service information and account support pages used by the TwelveNest Android app. Its canonical production domain is **https://twelvenest.coderschain.com**.
 
-First, run the development server:
+## Public pages
+
+- `/` — TwelveNest service overview.
+- `/privacy` — Privacy Policy for the Android app and related website and services.
+- `/terms` — Terms of Service.
+- `/delete-account` — Account deletion instructions, including a way to request deletion by email when the app is unavailable.
+- `/support` — Support contact and account deletion guidance.
+
+The app links to the Privacy Policy and Terms during onboarding. Account deletion can also be started from the app's Settings; the website provides the external deletion-request instructions. The app's production links point to the canonical domain above.
+
+## Local development
+
+Requirements: Node.js and npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build and run
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm run start
+```
 
-## Learn More
+`npm run lint` runs ESLint. The website is built with Next.js App Router, React, and TypeScript.
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Deploy this Next.js application to the hosting environment configured for `twelvenest.coderschain.com`. After publishing changes to legal or support pages, verify the public routes and keep the Android app's links aligned with the canonical domain.
+# TwelveNest admin authentication
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The `/admin/login` and `/dashboard` routes use the Production Supabase project. Set these public client variables in `.env.local` for local work and in the deployment environment for production:
 
-## Deploy on Vercel
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://sxbilrrtvfqttkpikthr.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Production publishable key>
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Only `twelvenest12@gmail.com` is accepted by the server-side callback and protected-page checks. The dashboard also verifies access through the staff-only `moderation_reports` RPC, which enforces the active staff role and AAL2 in the database. The first admin must enroll a TOTP authenticator after Google sign-in. No service-role key is used by this app.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+In Supabase Auth URL Configuration, add the deployed callback URL `https://twelvenest.coderschain.com/auth/callback` to the allowed redirect URLs. For local development, add `http://localhost:3000/auth/callback` as well. Keep the production publishable key in deployment environment settings; do not commit `.env.local`.
+
+The `/dashboard/reports` page loads the protected open or resolved queue from `moderation_reports`. Dismiss, hide, and restrict actions call `review_content_report` with a required audit note; Supabase enforces the staff role and MFA level.

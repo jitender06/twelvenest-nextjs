@@ -1,37 +1,45 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import Link from "next/link"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { requireAdmin } from "@/lib/admin/access"
 
-import data from "./data.json"
+export default async function DashboardPage() {
+  const admin = await requireAdmin()
+  const name = admin.user_metadata?.full_name || admin.user_metadata?.name || "TwelveNest Admin"
 
-export default function Page() {
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar variant="inset" />
-      <SidebarInset>
-        <SiteHeader />
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-              <SectionCards />
-              <div className="px-4 lg:px-6">
-                <ChartAreaInteractive />
-              </div>
-              <DataTable data={data} />
-            </div>
-          </div>
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight">Welcome, {name}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your Google account, staff role, and MFA session are verified.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Report review</CardTitle>
+          <CardDescription>
+            Review open reports, document decisions, and check previously resolved reports.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">
+            The queue is protected by your approved admin account and MFA session.
+          </p>
+          <Link
+            href="/dashboard/reports"
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
+          >
+            Open report queue
+          </Link>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
