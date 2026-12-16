@@ -16,6 +16,12 @@ The app links to the Privacy Policy and Terms during onboarding. Account deletio
 
 Requirements: Node.js and npm.
 
+Use `development` for testing and `main` for production. Create a separate
+Supabase development project and apply the same approved migrations there.
+Copy `.env.development.example` to `.env.development.local` and fill in that
+project's URL and publishable key. Keep `.env.local` absent because it overrides
+the environment-specific files. Never put privileged keys in `NEXT_PUBLIC_`.
+
 ```bash
 npm install
 npm run dev
@@ -33,6 +39,12 @@ npm run start
 `npm run lint` runs ESLint. The website is built with Next.js App Router, React, and TypeScript.
 
 ## Deployment
+
+Connect `development` to a preview deployment using the development Supabase
+project's URL and publishable key. Configure the production deployment on
+`main` with the production project's values. Allow each deployment's
+`/auth/callback` URL in its matching Supabase Auth redirect settings. Test the
+preview deployment, then merge `development` into `main` for production.
 
 Deploy this Next.js application to the hosting environment configured for `twelvenest.coderschain.com`. After publishing changes to legal or support pages, verify the public routes and keep the Android app's links aligned with the canonical domain.
 # TwelveNest admin authentication
