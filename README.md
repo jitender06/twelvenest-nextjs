@@ -18,8 +18,9 @@ Requirements: Node.js and npm.
 
 Use `development` for testing and `main` for production. Create a separate
 Supabase development project and apply the same approved migrations there.
-Copy `.env.development.example` to `.env.development.local` and fill in that
-project's URL and publishable key. Keep `.env.local` absent because it overrides
+Fill `.env.development.local` with that project's URL and publishable key.
+Fill `.env.production.local` with production values for local production builds.
+Keep `.env.local` absent because it overrides
 the environment-specific files. Never put privileged keys in `NEXT_PUBLIC_`.
 
 ```bash
@@ -49,7 +50,7 @@ preview deployment, then merge `development` into `main` for production.
 Deploy this Next.js application to the hosting environment configured for `twelvenest.coderschain.com`. After publishing changes to legal or support pages, verify the public routes and keep the Android app's links aligned with the canonical domain.
 # TwelveNest admin authentication
 
-The `/admin/login` and `/dashboard` routes use the Production Supabase project. Set these public client variables in `.env.local` for local work and in the deployment environment for production:
+The `/admin/login` and `/dashboard` routes use the Supabase project configured for the current environment. Set these public client variables in `.env.development.local` for local development, `.env.production.local` for a local production build, and in the matching deployment environment:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://sxbilrrtvfqttkpikthr.supabase.co
@@ -58,6 +59,6 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Production publishable key>
 
 Only `twelvenest12@gmail.com` is accepted by the server-side callback and protected-page checks. The dashboard also verifies access through the staff-only `moderation_reports` RPC, which enforces the active staff role and AAL2 in the database. The first admin must enroll a TOTP authenticator after Google sign-in. No service-role key is used by this app.
 
-In Supabase Auth URL Configuration, add the deployed callback URL `https://twelvenest.coderschain.com/auth/callback` to the allowed redirect URLs. For local development, add `http://localhost:3000/auth/callback` as well. Keep the production publishable key in deployment environment settings; do not commit `.env.local`.
+In Supabase Auth URL Configuration, add the deployed callback URL `https://twelvenest.coderschain.com/auth/callback` to the allowed redirect URLs. For local development, add `http://localhost:3000/auth/callback` as well. Keep the production publishable key in deployment environment settings; do not commit local environment files.
 
 The `/dashboard/reports` page loads the protected open or resolved queue from `moderation_reports`. Dismiss, hide, and restrict actions call `review_content_report` with a required audit note; Supabase enforces the staff role and MFA level.
