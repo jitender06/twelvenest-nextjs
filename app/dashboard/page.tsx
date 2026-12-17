@@ -1,45 +1,67 @@
-import Link from "next/link"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { requireAdmin } from "@/lib/admin/access"
+import { z } from "zod"
+import { Heading, loadPanel, Metric, Unavailable } from "./metrics"
+
+const overview = z.object({
+  sampled: z.string(),
+  members: z.number(),
+  testers: z.number(),
+  listed: z.number(),
+  active: z.number(),
+  finished: z.number(),
+  reports: z.number(),
+  growth: z.array(z.object({ date: z.string(), count: z.number() })).length(30),
+})
 
 export default async function DashboardPage() {
-  const admin = await requireAdmin()
-  const name = admin.user_metadata?.full_name || admin.user_metadata?.name || "TwelveNest Admin"
-
+  const data = await loadPanel("overview", overview)
+  if (!data) return <Unavailable title="Overview" />
+  const peak = Math.max(1, ...data.growth.map((day) => day.count))
+  const total = data.growth.reduce((sum, day) => sum + day.count, 0)
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Welcome, {name}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Your Google account, staff role, and MFA session are verified.
-        </p>
+    <>
+      <Heading title="Overview" sampled={data.sampled} minutes={5} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Metric label="Registered members" value={data.members} />
+        <Metric label="Joined today" value={data.growth[29].count} />
+        <Metric label="Testers active today" value={data.testers} />
+        <Metric label="Listed apps" value={data.listed} />
+        <Metric label="Active swaps" value={data.active} />
+        <Metric label="Completed swaps" value={data.finished} />
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Report review</CardTitle>
-          <CardDescription>
-            Review open reports, document decisions, and check previously resolved reports.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">
-            The queue is protected by your approved admin account and MFA session.
-          </p>
-          <Link
-            href="/dashboard/reports"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
-          >
-            Open report queue
-          </Link>
-        </CardContent>
-      </Card>
-    </div>
+      <p className="text-xs text-muted-foreground">
+        Active testers have at least one recorded check-in today. Days reset at midnight UTC.
+      </p>
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <h2 className="font-semibold">New members</h2>
+        <p className="text-sm text-muted-foreground">
+          {total.toLocaleString("en-US")} over the last 30 days
+        </p>
+        <div className="mt-6 flex h-36 items-end gap-1 border-b">
+          {data.growth.map(({ date, count }) => (
+            <div
+              key={date}
+              className="group relative flex h-full flex-1 items-end justify-center"
+              tabIndex={0}
+              aria-label={date + ", " + count + " joined"}
+            >
+              <span className="absolute top-0 z-10 hidden whitespace-nowrap rounded bg-foreground px-2 py-1 text-xs text-background group-hover:block group-focus:block group-first:left-0 group-last:right-0">
+                {date.slice(5)} · {count}
+              </span>
+              <div
+                className={
+                  count ? "w-full rounded-t bg-blue-600 dark:bg-blue-400" : "w-full bg-muted"
+                }
+                style={{ height: count ? (count / peak) * 80 + "%" : 2 }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+          <span>{data.growth[0].date}</span>
+          <span>Today</span>
+        </div>
+      </section>
+      <Metric label="Open reports · Review queue" value={data.reports} href="/dashboard/reports" />
+    </>
   )
 }

@@ -15,7 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { ClipboardListIcon, LayoutDashboardIcon } from "lucide-react"
+import { ActivityIcon, ClipboardListIcon, HardDriveIcon, LayoutDashboardIcon } from "lucide-react"
 
 const data = {
   user: {
@@ -25,9 +25,19 @@ const data = {
   },
   navMain: [
     {
-      title: "Dashboard",
+      title: "Overview",
       url: "/dashboard",
       icon: <LayoutDashboardIcon />,
+    },
+    {
+      title: "Storage",
+      url: "/dashboard/storage",
+      icon: <HardDriveIcon />,
+    },
+    {
+      title: "System health",
+      url: "/dashboard/health",
+      icon: <ActivityIcon />,
     },
     {
       title: "Reports",
@@ -36,7 +46,11 @@ const data = {
     },
   ],
 }
-export function AppSidebar({ name, email, ...props }: React.ComponentProps<typeof Sidebar> & { name?: string; email?: string }) {
+export function AppSidebar({
+  name,
+  email,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { name?: string; email?: string }) {
   const user = { ...data.user, name: name || data.user.name, email: email || data.user.email }
 
   return (
@@ -49,7 +63,13 @@ export function AppSidebar({ name, email, ...props }: React.ComponentProps<typeo
               className="data-[slot=sidebar-menu-button]:p-1.5!"
               render={<Link href="/dashboard" />}
             >
-              <Image src="/twelvenest-mark.png" alt="" width={32} height={32} className="size-8 rounded-lg" />
+              <Image
+                src="/twelvenest-mark.png"
+                alt=""
+                width={32}
+                height={32}
+                className="size-8 rounded-lg"
+              />
               <span className="text-base font-semibold tracking-tight">TwelveNest</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

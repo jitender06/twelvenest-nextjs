@@ -28,8 +28,11 @@ export function NavMain({
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 tooltip={item.title}
-                isActive={pathname === item.url || (item.url !== "/dashboard" && pathname.startsWith(item.url))}
-                render={<Link href={item.url} />}
+                isActive={
+                  pathname === item.url ||
+                  (item.url !== "/dashboard" && pathname.startsWith(item.url))
+                }
+                render={<Link prefetch={false} href={item.url} />}
               >
                 {item.icon}
                 <span>{item.title}</span>

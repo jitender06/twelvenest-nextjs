@@ -43,7 +43,8 @@ export function AdminMfa({
 
       setEnrollment({
         factorId: data.id,
-        qrCode: data.totp.qr_code,
+        // Supabase's SVG can end in a newline, which next/image rejects.
+        qrCode: data.totp.qr_code.trimEnd(),
         secret: data.totp.secret,
       })
     } catch (cause) {
