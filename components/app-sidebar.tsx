@@ -15,7 +15,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { ActivityIcon, ClipboardListIcon, HardDriveIcon, LayoutDashboardIcon } from "lucide-react"
+import {
+  ActivityIcon,
+  AppWindowIcon,
+  ClipboardListIcon,
+  HardDriveIcon,
+  LayoutDashboardIcon,
+  UsersIcon,
+} from "lucide-react"
 
 const data = {
   user: {
@@ -28,6 +35,16 @@ const data = {
       title: "Overview",
       url: "/dashboard",
       icon: <LayoutDashboardIcon />,
+    },
+    {
+      title: "Users",
+      url: "/dashboard/users",
+      icon: <UsersIcon />,
+    },
+    {
+      title: "Apps",
+      url: "/dashboard/apps",
+      icon: <AppWindowIcon />,
     },
     {
       title: "Storage",

@@ -110,6 +110,11 @@ export default async function ReportsPage({
                         <Badge variant={report.resolved ? "secondary" : "outline"}>{report.resolved ? report.resolution || "Resolved" : "Open"}</Badge>
                       </div>
                       <CardDescription>Submitted {formatDate(report.created_at)} UTC</CardDescription>
+                      {report.app && (
+                        <Link prefetch={false} href={"/dashboard/apps/" + report.app} className="text-sm underline">
+                          Review app listing
+                        </Link>
+                      )}
                     </div>
                     <details className="text-xs text-muted-foreground">
                       <summary className="cursor-pointer">Report IDs</summary>
