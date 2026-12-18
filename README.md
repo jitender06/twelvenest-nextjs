@@ -57,8 +57,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://sxbilrrtvfqttkpikthr.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Production publishable key>
 ```
 
-Only `twelvenest12@gmail.com` is accepted by the server-side callback and protected-page checks. The dashboard also verifies access through the staff-only `moderation_reports` RPC, which enforces the active staff role and AAL2 in the database. The first admin must enroll a TOTP authenticator after Google sign-in. No service-role key is used by this app.
+Only `twelvenest12@gmail.com` is accepted by the server-side callback and protected-page checks. The dashboard also verifies access through the boolean `has_moderation_access` RPC, which enforces the active staff role and AAL2 in the database. The first admin must enroll a TOTP authenticator after Google sign-in. No service-role key is used by this app.
 
 In Supabase Auth URL Configuration, add the deployed callback URL `https://twelvenest.coderschain.com/auth/callback` to the allowed redirect URLs. For local development, add `http://localhost:3000/auth/callback` as well. Keep the production publishable key in deployment environment settings; do not commit local environment files.
 
-The `/dashboard/reports` page loads the protected open or resolved queue from `moderation_reports`. Dismiss, hide, and restrict actions call `review_content_report` with a required audit note; Supabase enforces the staff role and MFA level.
+The `/dashboard/reports` page loads the protected open or resolved queue from `admin_report_queue`. Dismiss, hide, and restrict actions call `review_content_report` with a required audit note; Supabase enforces the staff role and MFA level.

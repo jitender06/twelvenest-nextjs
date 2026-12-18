@@ -1,155 +1,220 @@
+import { decision } from "./shared"
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { z } from "zod"
 import { requireAdmin } from "@/lib/admin/access"
 import { createClient } from "@/lib/supabase/server"
-import { ReviewControls } from "./review-controls"
+import { Metric, Unavailable } from "../metrics"
+import { Pager, pageNumber, param, type Query } from "../users/shared"
+import { filtersFor, queueParams, time, Priority, priorities, kinds, reasons, row } from "./shared"
 
-type ModerationReport = {
-  id: string
-  reporter: string
-  subject: string
-  message: string | null
-  reply: string | null
-  app: string | null
-  target_kind: string
-  content_snapshot: string
-  reason: string
-  created_at: string
-  resolved: boolean
-  reviewed_at: string | null
-  reviewed_by: string | null
-  resolution: string | null
-}
-
+const result = z.object({
+  stats: z.object({
+    open: z.number(),
+    high: z.number(),
+    overdue: z.number(),
+    today: z.number(),
+    suspended: z.number(),
+    restricted: z.number(),
+  }),
+  items: z.array(row.extend({ case_size: z.number().default(1) })),
+})
+const field = "h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-sm font-normal"
 const notices: Record<string, string> = {
-  reviewed: "Report action recorded.",
-  invalid: "Add a valid report and review note before submitting.",
-  failed: "The report could not be updated. It may already be resolved or unavailable.",
+  changed: "This case changed. No action was repeated. Reopen the report to review the current status.",
+  grouped: "Group resolved. Each reporter received one inbox update.",
+  reviewed: "Decision saved and reporter inbox updated.",
+  invalid: "Add a valid review note and choose an action.",
+  failed: "Unable to update this report. It may already be resolved or unavailable.",
 }
-
-function shortId(id: string | null) {
-  return id ? `${id.slice(0, 8)}…${id.slice(-4)}` : "—"
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—"
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN", { timeZone: "UTC" })
-}
-
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ resolved?: string; notice?: string }>
-}) {
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<Query> }) {
   await requireAdmin()
-  const { resolved: resolvedParam, notice } = await searchParams
-  const resolved = resolvedParam === "true"
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc("moderation_reports", {
+  const query = await searchParams
+  const page = pageNumber(query.page)
+  const f = filtersFor(query)
+  const resolved = f.resolved === "true"
+  const notice = param(query.notice)
+  const invalid = f.from && f.to && f.from > f.to
+  const db = await createClient()
+  const { data, error } = await db.rpc("admin_report_queue", {
     p_resolved: resolved,
-    p_limit: 50,
-    p_offset: 0,
+    p_search: f.q,
+    p_kind: f.kind,
+    p_reason: f.reason,
+    p_priority: f.priority,
+    p_from: invalid ? null : f.from || null,
+    p_to: invalid ? null : f.to || null,
+    p_overdue: f.overdue === "yes",
+    p_page: page,
   })
-  const reports = (data ?? []) as ModerationReport[]
-
+  const parsed = result.safeParse(data)
+  if (error || !parsed.success) return <Unavailable title="Moderation" />
+  const { stats, items } = parsed.data
+  const base = "/dashboard/reports"
   return (
-    <div className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">Content reports</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Review and document reports submitted in TwelveNest.</p>
+    <>
+      <header>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">Moderation</h1>
+          <Link prefetch={false} href="/dashboard/analytics" className="text-sm underline">Analytics</Link>
+          <Link prefetch={false} href="/dashboard/flags" className="text-sm underline">Flagged users</Link>
+          <Link prefetch={false} href="/dashboard/appeals" className="text-sm underline">Review appeals</Link>
+        </div>
+        <p className="text-sm text-muted-foreground">Community reports · All dates in UTC</p>
+      </header>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Metric label="Open reports" value={stats.open} href={base} />
+        <Metric
+          label="High priority · open"
+          value={stats.high}
+          href={base + "?priority=high"}
+          warn={stats.high > 0}
+        />
+        <Metric
+          label="Open over 24h"
+          value={stats.overdue}
+          href={base + "?overdue=yes"}
+          warn={stats.overdue > 0}
+        />
+        <Metric label="Resolved today" value={stats.today} />
+        <Metric label="Suspended users" value={stats.suspended} />
+        <Metric label="Restricted apps" value={stats.restricted} />
+      </div>
+      <nav aria-label="Report status" className="flex gap-6 border-b text-sm font-medium">
+        {["Open", "Resolved"].map((label, i) => (
+          <Link
+            key={label}
+            prefetch={false}
+            aria-current={resolved === Boolean(i) ? "page" : undefined}
+            className="border-b-2 border-transparent pb-3 text-muted-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground"
+            href={
+              base + "?" + new URLSearchParams({ ...f, resolved: String(Boolean(i)), overdue: "" })
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {Object.hasOwn(notices, notice) && (
+        <p role="status" className="rounded-lg border p-3 text-sm">
+          {notices[notice]}
+        </p>
+      )}
+      <form
+        key={JSON.stringify(f)}
+        className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-4 text-xs font-medium md:grid-cols-4"
+      >
+        <input type="hidden" name="resolved" value={f.resolved} />
+        <label className="col-span-2 grid gap-2">
+          Search reports
+          <input
+            type="search"
+            className={field}
+            name="q"
+            maxLength={120}
+            defaultValue={f.q}
+            placeholder="Developer, app, report ID or account ID"
+          />
+        </label>
+        {(["kind", "reason", "priority"] as const).map((k) => (
+          <label key={k} className="grid gap-2">
+            {{ kind: "Content", reason: "Reason", priority: "Priority" }[k]}
+            <select name={k} className={field} defaultValue={f[k]}>
+              <option value="">All</option>
+              {Object.entries({ kind: kinds, reason: reasons, priority: priorities }[k]).map(
+                ([key, value]) => (
+                  <option key={key} value={key}>
+                    {value}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+        ))}
+        <label className="grid gap-2">
+          Submitted from
+          <input type="date" className={field} name="from" defaultValue={f.from} />
+        </label>
+        <label className="grid gap-2">
+          Through
+          <input type="date" className={field} name="to" defaultValue={f.to} />
+        </label>
+        <div className="flex items-center gap-3">
+          <button className="h-10 rounded-lg bg-primary px-4 text-sm text-primary-foreground">
+            Apply
+          </button>
+          <Link prefetch={false} href={resolved ? base + "?resolved=true" : base}>
+            Reset
+          </Link>
+        </div>
+        {!resolved && (
+          <label className="col-span-2 flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="overdue"
+              value="yes"
+              defaultChecked={f.overdue === "yes"}
+            />
+            Only open over 24 hours
+          </label>
+        )}
+      </form>
+      <p className="text-xs text-muted-foreground">
+        Totals count individual reports. Open reports on the same content share one row with the highest
+        priority and oldest overdue status. Open the case to see all reasons, including those outside your filters.
+      </p>
+      {invalid ? (
+        <p role="alert">Choose an end date on or after the start date.</p>
+      ) : (
+        <>
+          <section className="divide-y overflow-hidden rounded-xl border bg-card">
+            <div className="hidden grid-cols-6 gap-3 bg-muted/50 px-4 py-3 text-xs font-medium lg:grid">
+              <span>Reported developer</span>
+              <span>Reporter</span>
+              <span>Content</span>
+              <span>Reason</span>
+              <span>{resolved ? "Decision" : "Priority"}</span>
+              <span>Submitted</span>
             </div>
-            <div className="flex gap-2" aria-label="Report status filter">
+            {items.slice(0, 20).map((r) => (
               <Link
-                href="/dashboard/reports"
-                aria-current={!resolved ? "page" : undefined}
-                className={`rounded-md border px-3 py-2 text-sm ${!resolved ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
+                key={r.id}
+                prefetch={false}
+                href={base + "/" + r.id + "?" + queueParams(query)}
+                className="grid grid-cols-2 items-center gap-3 p-4 text-sm wrap-anywhere hover:bg-muted/50 lg:grid-cols-6"
               >
-                Open
+                <span className="font-medium">
+                  <span className="block text-xs text-muted-foreground lg:hidden">
+                    Reported developer
+                  </span>
+                  {r.subject_name}
+                </span>
+                <span>
+                  <span className="block text-xs text-muted-foreground lg:hidden">Reporter</span>
+                  {r.case_size > 1 ? <strong>{r.case_size} reports</strong> : r.reporter_name}
+                </span>
+                <span>
+                  {kinds[r.kind] ?? r.kind}
+                  <span className="block text-xs text-muted-foreground">{r.app_title}</span>
+                </span>
+                <span>{reasons[r.category]}{r.case_size > 1 && <span className="block text-xs text-muted-foreground">View all reasons</span>}</span>
+                <span className="capitalize">
+                  {resolved ? decision(r.resolution) : <Priority level={r.priority} />}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {time(r.created_at)}
+                  {r.overdue && (
+                    <span className="block font-medium text-amber-700 dark:text-amber-300">
+                      Over 24 hours
+                    </span>
+                  )}
+                </span>
               </Link>
-              <Link
-                href="/dashboard/reports?resolved=true"
-                aria-current={resolved ? "page" : undefined}
-                className={`rounded-md border px-3 py-2 text-sm ${resolved ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
-              >
-                Resolved
-              </Link>
-            </div>
-          </div>
-
-          {notice && notices[notice] ? (
-            <p role="status" className={`rounded-md border px-4 py-3 text-sm ${notice === "reviewed" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
-              {notices[notice]}
-            </p>
-          ) : null}
-
-          {error ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Could not load reports</CardTitle>
-                <CardDescription>The protected report queue request failed. Refresh the page or check the Supabase connection.</CardDescription>
-              </CardHeader>
-            </Card>
-          ) : reports.length === 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{resolved ? "No resolved reports" : "No open reports"}</CardTitle>
-                <CardDescription>{resolved ? "Reviewed reports will appear here." : "New reports submitted in TwelveNest will appear here."}</CardDescription>
-              </CardHeader>
-            </Card>
-          ) : (
-            <div className="grid gap-4">
-              {reports.map((report) => (
-                <Card key={report.id} className="min-w-0">
-                  <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-base">{report.target_kind || "Content"} report</CardTitle>
-                        <Badge variant={report.resolved ? "secondary" : "outline"}>{report.resolved ? report.resolution || "Resolved" : "Open"}</Badge>
-                      </div>
-                      <CardDescription>Submitted {formatDate(report.created_at)} UTC</CardDescription>
-                      {report.app && (
-                        <Link prefetch={false} href={"/dashboard/apps/" + report.app} className="text-sm underline">
-                          Review app listing
-                        </Link>
-                      )}
-                    </div>
-                    <details className="text-xs text-muted-foreground">
-                      <summary className="cursor-pointer">Report IDs</summary>
-                      <dl className="mt-2 grid gap-1 sm:text-right">
-                        <div><dt className="inline">Reporter: </dt><dd className="inline font-mono">{shortId(report.reporter)}</dd></div>
-                        <div><dt className="inline">Reported account: </dt><dd className="inline font-mono">{shortId(report.subject)}</dd></div>
-                        {report.message ? <div><dt className="inline">Message: </dt><dd className="inline font-mono">{shortId(report.message)}</dd></div> : null}
-                        {report.reply ? <div><dt className="inline">Reply: </dt><dd className="inline font-mono">{shortId(report.reply)}</dd></div> : null}
-                        {report.app ? <div><dt className="inline">App: </dt><dd className="inline font-mono">{shortId(report.app)}</dd></div> : null}
-                      </dl>
-                    </details>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <section className="space-y-1">
-                        <h3 className="text-sm font-medium">Reporter’s reason</h3>
-                        <p className="whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 text-sm">{report.reason}</p>
-                      </section>
-                      <section className="space-y-1">
-                        <h3 className="text-sm font-medium">Reported content snapshot</h3>
-                        <p className="whitespace-pre-wrap break-words rounded-md bg-muted/60 p-3 text-sm">{report.content_snapshot || "No content snapshot was retained."}</p>
-                      </section>
-                    </div>
-                    {report.resolved ? (
-                      <p className="border-t pt-3 text-xs text-muted-foreground">
-                        Reviewed {formatDate(report.reviewed_at)} UTC by {shortId(report.reviewed_by)}.
-                      </p>
-                    ) : (
-                      <ReviewControls reportId={report.id} />
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-    </div>
+            ))}
+            {!items.length && <p className="p-8 text-center text-sm">No matching reports.</p>}
+          </section>
+          <Pager page={page} more={items.length > 20} filters={f} />
+        </>
+      )}
+    </>
   )
 }

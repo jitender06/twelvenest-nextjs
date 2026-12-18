@@ -1,3 +1,4 @@
+import { audit, report, summary, HistoryRow, HistorySummary } from "./moderation-history"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { z } from "zod"
@@ -29,14 +30,7 @@ const swap = z.object({
   created_at: z.string(),
   days: z.array(z.string()),
 })
-const audit = z.object({
-  id: z.number(),
-  time: z.string(),
-  actor: z.string().nullable(),
-  action: z.string(),
-  reason: z.string().nullable(),
-})
-const tabs = { apps: "Apps", swaps: "Swaps & testing", history: "Action history" }
+const tabs = { apps: "Apps", swaps: "Swaps & testing", history: "Moderation history" }
 export default async function UserDetail({
   params,
   searchParams,
@@ -48,7 +42,8 @@ export default async function UserDetail({
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success) notFound()
   const query = await searchParams
-  const section = z.enum(["apps", "swaps", "history"]).catch("apps").parse(query.section)
+  const section = z.enum(["apps", "swaps", "history", "received", "submitted", "actioned"]).catch("apps").parse(query.section)
+  const tab = section === "apps" || section === "swaps" ? section : "history"
   const page = pageNumber(query.page)
   const db = await createClient()
   const { data, error } = await db.rpc("admin_user_detail", {
@@ -58,7 +53,7 @@ export default async function UserDetail({
   })
   if (!error && data === null) notFound()
   const parsed = z
-    .object({ profile, items: z.array({ apps: app, swaps: swap, history: audit }[section]) })
+    .object({ profile, items: z.array({ apps: app, swaps: swap, history: audit, received: report, submitted: report, actioned: report }[section]), summary: tab === "history" ? summary : summary.optional() })
     .safeParse(data)
   if (error || !parsed.success) return <Unavailable title="User details" />
   const { profile: m, items } = parsed.data
@@ -96,15 +91,15 @@ export default async function UserDetail({
       {!m.staff && (
         <Controls key={id + String(m.suspended)} id={id} name={m.name} suspended={m.suspended} />
       )}
-      <nav className="flex gap-4 border-b text-sm">
+      <nav className="flex flex-wrap gap-x-4 border-b text-sm">
         {Object.entries(tabs).map(([key, title]) => (
           <Link
             key={key}
             prefetch={false}
-            aria-current={key === section ? "page" : undefined}
+            aria-current={key === tab ? "page" : undefined}
             className={
               "py-3 " +
-              (section === key
+              (tab === key
                 ? "border-b-2 border-primary font-semibold"
                 : "text-muted-foreground")
             }
@@ -114,6 +109,7 @@ export default async function UserDetail({
           </Link>
         ))}
       </nav>
+      {parsed.data.summary && <HistorySummary stats={parsed.data.summary} section={section} />}
       <div className="divide-y rounded-xl border bg-card text-sm wrap-anywhere">
         {!items.length && <p className="p-6 text-muted-foreground">No records on this page.</p>}
         {items.slice(0, 20).map((row) =>
@@ -162,16 +158,7 @@ export default async function UserDetail({
               )}
             </article>
           ) : (
-            <article key={row.id} className="space-y-1 p-4">
-              <h2 className="font-semibold capitalize">
-                {row.action === "reinstate" ? "Restored" : row.action.replaceAll("_", " ")}
-              </h2>
-              <p>{row.reason}</p>
-              <p className="text-xs text-muted-foreground">
-                {row.actor || "Former administrator"} · {date(row.time)} · {row.time.slice(11, 16)}{" "}
-                UTC
-              </p>
-            </article>
+            <HistoryRow key={row.id} row={row} submitted={section === "submitted"} />
           ),
         )}
       </div>
