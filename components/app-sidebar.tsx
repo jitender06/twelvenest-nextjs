@@ -21,6 +21,7 @@ import {
   ActivityIcon,
   ArrowLeftRightIcon,
   BellIcon,
+  RocketIcon,
   AppWindowIcon,
   ClipboardListIcon,
   HardDriveIcon,
@@ -56,10 +57,11 @@ const data = {
       icon: <AppWindowIcon />,
     },
     {
-      title: "Notifications",
-      url: "/dashboard/notifications",
-      icon: <BellIcon />,
+      title: "Launches",
+      url: "/dashboard/launches",
+      icon: <RocketIcon />,
     },
+    { title: "Notifications", url: "/dashboard/notifications", icon: <BellIcon /> },
     {
       title: "Storage",
       url: "/dashboard/storage",
