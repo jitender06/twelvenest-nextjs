@@ -285,9 +285,9 @@ export default async function AppPage({
               <Link
                 className="underline"
                 prefetch={false}
-                href={"/dashboard/reports" + (r.resolution ? "?resolved=true" : "")}
+                href={"/dashboard/reports/" + r.id}
               >
-                View moderation queue
+                View report
               </Link>
             </article>
           ) : (

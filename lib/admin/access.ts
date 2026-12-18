@@ -39,15 +39,10 @@ export async function requireAdmin() {
     redirect("/admin/mfa")
   }
 
-  // The database checks the active staff role and AAL2 before returning anything.
-  // The returned report row is deliberately not used or sent to the client here.
-  const { error: roleError } = await admin.supabase.rpc("moderation_reports", {
-    p_resolved: false,
-    p_limit: 1,
-    p_offset: 0,
-  })
+  // Verify active staff membership and MFA without fetching any report data.
+  const { data: allowed, error: roleError } = await admin.supabase.rpc("has_moderation_access")
 
-  if (roleError) {
+  if (roleError || allowed !== true) {
     redirect("/admin/not-authorized")
   }
 

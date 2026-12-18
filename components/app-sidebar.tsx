@@ -16,7 +16,11 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import {
+  ShieldAlertIcon,
+  ChartColumnIcon,
   ActivityIcon,
+  ArrowLeftRightIcon,
+  BellIcon,
   AppWindowIcon,
   ClipboardListIcon,
   HardDriveIcon,
@@ -42,9 +46,19 @@ const data = {
       icon: <UsersIcon />,
     },
     {
+      title: "Swaps",
+      url: "/dashboard/swaps",
+      icon: <ArrowLeftRightIcon />,
+    },
+    {
       title: "Apps",
       url: "/dashboard/apps",
       icon: <AppWindowIcon />,
+    },
+    {
+      title: "Notifications",
+      url: "/dashboard/notifications",
+      icon: <BellIcon />,
     },
     {
       title: "Storage",
@@ -57,7 +71,22 @@ const data = {
       icon: <ActivityIcon />,
     },
     {
-      title: "Reports",
+      title: "Appeals",
+      url: "/dashboard/appeals",
+      icon: <ClipboardListIcon />,
+    },
+    {
+      title: "Flagged users",
+      url: "/dashboard/flags",
+      icon: <ShieldAlertIcon />,
+    },
+    {
+      title: "Moderation analytics",
+      url: "/dashboard/analytics",
+      icon: <ChartColumnIcon />,
+    },
+    {
+      title: "Moderation",
       url: "/dashboard/reports",
       icon: <ClipboardListIcon />,
     },
