@@ -19,7 +19,9 @@ export default function PublicLayout({ children }: Readonly<{ children: React.Re
             <span>TwelveNest</span>
           </Link>
           <nav className="nav" aria-label="Main navigation">
-            {links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}
+            <Link href="/#how">How it works</Link>
+            <Link href="/#faq">FAQ</Link>
+            <Link href="/support">Support</Link>
           </nav>
         </div>
       </header>
@@ -28,7 +30,11 @@ export default function PublicLayout({ children }: Readonly<{ children: React.Re
         <div className="footer-inner">
           <span>© 2026 CodersChain Technologies</span>
           <nav className="nav" aria-label="Footer navigation">
-            {links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}
+            {links.map((link) => (
+              <Link href={link.href} key={link.href}>
+                {link.label}
+              </Link>
+            ))}
           </nav>
         </div>
       </footer>
